@@ -83,4 +83,7 @@ const v6 = http.createServer((request, response) => {
 v6.on("upgrade", (request, socket, head) => {
   server.emit("upgrade", request, socket, head)
 })
+v6.on("error", (error) => {
+  console.log(`IPv6 不可用，接口仍从 0.0.0.0:${listenPort} 提供。${error.message}`)
+})
 v6.listen({ port: listenPort, host: "::", ipv6Only: true })
