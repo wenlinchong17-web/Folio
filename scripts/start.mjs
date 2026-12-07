@@ -11,7 +11,8 @@ import { fileURLToPath } from "node:url"
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
 const webPort = 8081
 const bankPort = 8092
-const proxyPort = 8090
+const proxyPort = Number(process.env.PORT || process.env.WEB_PORT || 8090)
+process.env.WEB_PORT = String(proxyPort)
 
 const children = []
 let stopping = false
@@ -44,10 +45,10 @@ if (stopping) {
   launch("代理", ["run", "web-proxy", "-w", "@xiaochugao/mobile"])
   const proxyReady = await waitForPort(proxyPort, 15_000)
   if (!stopping && !proxyReady) {
-    console.error("代理没有在 8090 端口起来。")
+    console.error(`代理没有在 ${proxyPort} 端口起来。`)
     stop(1)
   } else if (!stopping) {
-    console.log("已启动。在这台电脑打开 http://localhost:8090")
+    console.log(`已启动。打开 http://localhost:${proxyPort} ，题库接口是 http://localhost:${proxyPort}/api/bank`)
   }
 }
 
