@@ -99,6 +99,23 @@ CREATE TABLE IF NOT EXISTS users (
   password_hash TEXT NOT NULL,
   phone TEXT
 );
+
+CREATE TABLE IF NOT EXISTS papers (
+  id TEXT PRIMARY KEY,
+  title TEXT NOT NULL,
+  grouping TEXT NOT NULL,
+  stage TEXT,
+  subject TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS paper_questions (
+  paper_id TEXT NOT NULL REFERENCES papers(id) ON DELETE CASCADE,
+  position INTEGER NOT NULL,
+  question_id TEXT NOT NULL,
+  PRIMARY KEY (paper_id, position)
+);
 `
 
 /** SQLite 题库比用例依赖多出来的方法，给测试和试调用使用。它们都是异步的。 */

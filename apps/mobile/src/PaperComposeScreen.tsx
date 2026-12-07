@@ -1,14 +1,15 @@
 /**
- * 从题库里选题，导出一份 PDF。
+ * 从题库里选题，保存试卷配置，并导出 PDF。
  *
+ * 保存的是标题、排列方式和题目顺序。关掉页面后再打开，可以继续改，也可以再次导出。
  * 题目按老师加入的顺序保留。按题型时，卷面再按固定题型重排，题号仍然全卷连续。
- * 导出先写题目，再另起一页写答案。这里不把试卷存进数据库。
  */
 import { useCallback, useEffect, useState } from "react"
 import { FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native"
-import type { QuestionSummary, QuestionUseCases } from "@xiaochugao/application/questions"
+import type { PaperSummary, PaperUseCases } from "@xiaochugao/application/papers"
+import type { QuestionDetail, QuestionSummary, QuestionUseCases } from "@xiaochugao/application/questions"
 import type { BankFiles } from "./remoteBank.js"
-import { GROUPINGS, STAGES, isSamePaperScope, layoutPaper, type Grouping } from "@xiaochugao/domain"
+import { GROUPINGS, STAGES, isSamePaperScope, layoutPaper, plainStemPreview, type Grouping } from "@xiaochugao/domain"
 import { downloadPdf, exportPaperPdf, paperFileName } from "./exportPaperPdf.js"
 import { FullQuestion } from "./QuestionBody.js"
 import { theme } from "./theme.js"
@@ -19,6 +20,7 @@ const WIDE_WIDTH = 768
 export function PaperComposeScreen(props: {
   bank: BankFiles
   questions: QuestionUseCases
+  papers: PaperUseCases
   onClose: () => void
 }) {
   const { width } = useWindowDimensions()
@@ -34,6 +36,11 @@ export function PaperComposeScreen(props: {
   const [tab, setTab] = useState<"pick" | "paper">("pick")
   const [message, setMessage] = useState<string | null>(null)
   const [exporting, setExporting] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [view, setView] = useState<"list" | "edit">("list")
+  const [saved, setSaved] = useState<PaperSummary[]>([])
+  const [paperId, setPaperId] = useState<string | null>(null)
+  const [confirmingId, setConfirmingId] = useState<string | null>(null)
 
   const load = useCallback(async (offset: number, replace: boolean) => {
     const page = await props.questions.list({ stage, q: submittedQuery, offset, limit: PAGE_SIZE })
@@ -41,11 +48,22 @@ export function PaperComposeScreen(props: {
     setItems((current) => replace ? page.items : [...current, ...page.items])
   }, [props.questions, stage, submittedQuery])
 
+  const refreshSaved = useCallback(async () => {
+    setSaved(await props.papers.list())
+  }, [props.papers])
+
   useEffect(() => {
     void load(0, true).catch((error: unknown) => {
       setMessage(error instanceof Error ? error.message : "读不出题目")
     })
   }, [load])
+
+  useEffect(() => {
+    if (view !== "list") return
+    void refreshSaved().catch((error: unknown) => {
+      setMessage(error instanceof Error ? error.message : "读不出已保存的试卷")
+    })
+  }, [view, refreshSaved])
 
   const layout = layoutPaper(selected, grouping)
   const numbers = new Map(layout.sections.flatMap((section) => section.questions.map((question) => [question.item.id, question.number])))
@@ -81,6 +99,82 @@ export function PaperComposeScreen(props: {
     })
   }
 
+  function startNew() {
+    setPaperId(null)
+    setTitle("试卷")
+    setGrouping("按题型")
+    setSelected([])
+    setMessage(null)
+    setTab("pick")
+    setView("edit")
+  }
+
+  async function openSaved(id: string) {
+    setMessage(null)
+    try {
+      const paper = await props.papers.get(id)
+      const next: QuestionSummary[] = []
+      let missing = 0
+      for (const questionId of paper.questionIds) {
+        const result = await props.questions.get(questionId)
+        if (!result.ok) {
+          missing += 1
+          continue
+        }
+        next.push(toSummary(result.value))
+      }
+      setPaperId(paper.id)
+      setTitle(paper.title)
+      setGrouping(paper.grouping)
+      setSelected(next)
+      setTab("paper")
+      setView("edit")
+      setMessage(missing > 0 ? `有 ${missing} 道题已经不在题库里，打开后不再包含。保存后会按现在的题目更新。` : null)
+    } catch (error: unknown) {
+      setMessage(error instanceof Error ? error.message : "打不开这份试卷")
+    }
+  }
+
+  async function savePaper() {
+    if (saving) return
+    const trimmed = title.trim()
+    if (!trimmed) {
+      setMessage("请填写试卷标题")
+      return
+    }
+    setSaving(true)
+    setMessage(null)
+    try {
+      const savedPaper = await props.papers.save({
+        id: paperId ?? undefined,
+        title: trimmed,
+        grouping,
+        questionIds: selected.map((item) => item.id),
+      })
+      setPaperId(savedPaper.id)
+      setTitle(savedPaper.title)
+      setMessage("已保存。以后可以从试卷列表打开，继续修改或导出。")
+    } catch (error: unknown) {
+      setMessage(error instanceof Error ? error.message : "保存失败")
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function removeSaved(id: string) {
+    if (confirmingId !== id) {
+      setConfirmingId(id)
+      return
+    }
+    setConfirmingId(null)
+    try {
+      await props.papers.remove(id)
+      await refreshSaved()
+    } catch (error: unknown) {
+      setMessage(error instanceof Error ? error.message : "删除失败")
+    }
+  }
+
   async function exportPdf() {
     if (selected.length === 0 || exporting) return
     setExporting(true)
@@ -113,6 +207,47 @@ export function PaperComposeScreen(props: {
     }
   }
 
+  if (view === "list") {
+    return (
+      <View style={styles.page}>
+        <View style={styles.topbar}>
+          <View style={styles.brand}>
+            <Text style={styles.title}>试卷</Text>
+            <Text style={styles.count}>{saved.length > 0 ? `已保存 ${saved.length} 份` : "保存后可以随时打开、修改和导出"}</Text>
+          </View>
+          <View style={styles.toolbar}>
+            <Pressable style={styles.secondary} onPress={props.onClose}>
+              <Text style={styles.secondaryText}>返回</Text>
+            </Pressable>
+            <Pressable style={styles.primary} onPress={startNew}>
+              <Text style={styles.primaryText}>新建试卷</Text>
+            </Pressable>
+          </View>
+        </View>
+        <ScrollView style={styles.paperPane} contentContainerStyle={styles.paperContent}>
+          {message ? <Text style={styles.message}>{message}</Text> : null}
+          {saved.length === 0 ? <Text style={styles.empty}>还没有保存过试卷。新建一份，选题后点保存。</Text> : null}
+          {saved.map((paper) => (
+            <View key={paper.id} style={styles.card}>
+              <Text style={styles.number}>{paper.title}</Text>
+              <Text style={styles.meta}>
+                {[paper.stage, paper.subject, paper.grouping, `${paper.itemCount} 道题`, paper.updatedAt.replace("T", " ").slice(0, 16)].filter(Boolean).join(" · ")}
+              </Text>
+              <View style={styles.actions}>
+                <Pressable style={styles.link} onPress={() => void openSaved(paper.id)}>
+                  <Text style={styles.linkText}>打开</Text>
+                </Pressable>
+                <Pressable style={styles.link} onPress={() => void removeSaved(paper.id)}>
+                  <Text style={styles.dangerText}>{confirmingId === paper.id ? "确认删除" : "删除"}</Text>
+                </Pressable>
+              </View>
+            </View>
+          ))}
+        </ScrollView>
+      </View>
+    )
+  }
+
   return (
     <View style={styles.page}>
       <View style={styles.topbar}>
@@ -121,8 +256,11 @@ export function PaperComposeScreen(props: {
           <Text style={styles.count}>{selected.length > 0 ? `已选 ${selected.length} 道 · 满分 ${layout.totalScore} 分` : "从题库选题"}</Text>
         </View>
         <View style={styles.toolbar}>
-          <Pressable style={styles.secondary} onPress={props.onClose}>
+          <Pressable style={styles.secondary} onPress={() => { setMessage(null); setView("list") }}>
             <Text style={styles.secondaryText}>返回</Text>
+          </Pressable>
+          <Pressable style={[styles.secondary, saving ? styles.disabled : null]} onPress={() => void savePaper()} disabled={saving}>
+            <Text style={styles.secondaryText}>{saving ? "正在保存" : "保存"}</Text>
           </Pressable>
           <Pressable style={[styles.primary, selected.length === 0 || exporting ? styles.disabled : null]} onPress={() => void exportPdf()} disabled={selected.length === 0 || exporting}>
             <Text style={styles.primaryText}>{exporting ? "正在导出" : "导出 PDF"}</Text>
@@ -213,7 +351,7 @@ export function PaperComposeScreen(props: {
             </Text>
             {scope ? <Text style={styles.meta}>{scope.stage} · {scope.subject}</Text> : null}
             {message ? <Text style={styles.message}>{message}</Text> : null}
-            {selected.length === 0 ? <Text style={styles.empty}>还没有选题。加入后可以调整顺序，再导出 PDF。</Text> : null}
+            {selected.length === 0 ? <Text style={styles.empty}>还没有选题。加入后可以调整顺序，保存后再导出 PDF。</Text> : null}
             {selected.map((item, index) => (
               <View key={item.id} style={styles.card}>
                 <Text style={styles.number}>第 {numbers.get(item.id) ?? index + 1} 题 · {item.type} · {item.score} 分</Text>
@@ -236,6 +374,22 @@ export function PaperComposeScreen(props: {
       </View>
     </View>
   )
+}
+
+function toSummary(detail: QuestionDetail): QuestionSummary {
+  return {
+    id: detail.id,
+    stage: detail.stage,
+    subject: detail.subject,
+    grade: detail.grade,
+    type: detail.type,
+    difficulty: detail.difficulty,
+    chapter: detail.chapter,
+    score: detail.score,
+    stemPreview: plainStemPreview(detail.stem),
+    previewImageId: detail.imageIds[0] ?? null,
+    updatedAt: detail.updatedAt,
+  }
 }
 
 const styles = StyleSheet.create({

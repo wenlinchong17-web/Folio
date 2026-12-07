@@ -13,6 +13,7 @@ import { join } from "node:path"
 import { createAccountUseCases } from "@xiaochugao/application/accounts"
 import type { StoredAccount } from "@xiaochugao/application/accounts"
 import { passwordHasher } from "@xiaochugao/application/passwords"
+import { createPaperUseCases } from "@xiaochugao/application/papers"
 import { createQuestionUseCases } from "@xiaochugao/application/questions"
 import type { StoredQuestion } from "@xiaochugao/application/store"
 import { createSqliteQuestionBank, type SqlDatabase, type SqlValue } from "@xiaochugao/application/sqlite"
@@ -27,6 +28,11 @@ const sqlite = new DatabaseSync(file)
 sqlite.exec("PRAGMA journal_mode = WAL;")
 const bank = await createSqliteQuestionBank(nodeDatabase(sqlite))
 const questions = createQuestionUseCases(bank)
+const papers = createPaperUseCases({
+  db: nodeDatabase(sqlite),
+  questions,
+  ids: { paperId: () => `paper_${crypto.randomUUID()}` },
+})
 const accounts = createAccountUseCases({
   store: bank.accounts,
   hasher: passwordHasher,
@@ -85,6 +91,15 @@ async function dispatch(op: string, args: unknown[]): Promise<unknown> {
       return questions.copy(asString(args[0]))
     case "questions.remove":
       return questions.remove(asString(args[0]))
+    case "papers.list":
+      return papers.list()
+    case "papers.get":
+      return papers.get(asString(args[0]))
+    case "papers.save":
+      return papers.save(asPaperDraft(args[0]))
+    case "papers.remove":
+      await papers.remove(asString(args[0]))
+      return null
     case "images.read":
       return bank.readImage(asString(args[0]))
     case "images.add":
@@ -184,6 +199,14 @@ function asAccountDraft(input: unknown): { username: string; account: string; pa
 function textField(input: unknown, key: string): string {
   const value = asRecord(input)[key]
   return typeof value === "string" ? value : ""
+}
+
+function asPaperDraft(input: unknown): { id?: string; title: string; grouping: "按题型" | "不分组"; questionIds: string[] } {
+  const row = asRecord(input)
+  const grouping = row.grouping === "不分组" ? "不分组" : "按题型"
+  const questionIds = Array.isArray(row.questionIds) ? row.questionIds.filter((item): item is string => typeof item === "string") : []
+  const id = asString(row.id)
+  return { id: id || undefined, title: asString(row.title), grouping, questionIds }
 }
 
 function asRecord(input: unknown): Record<string, unknown> {

@@ -10,6 +10,7 @@
 import { useCallback, useEffect, useState } from "react"
 import { FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native"
 import type { AccountProfile } from "@xiaochugao/application/accounts"
+import type { PaperUseCases } from "@xiaochugao/application/papers"
 import type {
   QuestionDetail,
   QuestionFailure,
@@ -36,6 +37,7 @@ type Pane =
 export function QuestionBankScreen(props: {
   bank: BankFiles
   questions: QuestionUseCases
+  papers: PaperUseCases
   library: LibraryPlace
   account: AccountProfile
   onBindPhone: (phone: string) => Promise<string | null>
@@ -145,6 +147,7 @@ export function QuestionBankScreen(props: {
       <PaperComposeScreen
         bank={props.bank}
         questions={questions}
+        papers={props.papers}
         onClose={() => setComposing(false)}
       />
     )

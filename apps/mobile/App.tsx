@@ -5,6 +5,7 @@
 import { useEffect, useState, type ReactNode } from "react"
 import { Platform, SafeAreaView, StyleSheet, Text, View } from "react-native"
 import type { AccountProfile, AccountUseCases } from "@xiaochugao/application/accounts"
+import type { PaperUseCases } from "@xiaochugao/application/papers"
 import type { QuestionUseCases } from "@xiaochugao/application/questions"
 import { AccountScreen } from "./src/AccountScreen.js"
 import { QuestionBankScreen } from "./src/QuestionBankScreen.js"
@@ -18,6 +19,7 @@ const SESSION_KEY = "xiaochugao.userId"
 export default function App() {
   const [bank, setBank] = useState<BankFiles | null>(null)
   const [questions, setQuestions] = useState<QuestionUseCases | null>(null)
+  const [papers, setPapers] = useState<PaperUseCases | null>(null)
   const [accounts, setAccounts] = useState<AccountUseCases | null>(null)
   const [library, setLibrary] = useState<LibraryPlace | null>(null)
   const [session, setSession] = useState<AccountProfile | null>(null)
@@ -45,6 +47,7 @@ export default function App() {
       if (cancelled()) return
       setBank(opened.bank)
       setQuestions(opened.questions)
+      setPapers(opened.papers)
       setAccounts(opened.accounts)
       setLibrary(opened.library)
       setSession(current)
@@ -92,7 +95,7 @@ export default function App() {
         <Text style={styles.body}>{error}</Text>
       </View>
     )
-  } else if (!bank || !questions || !accounts || !library || !ready) {
+  } else if (!bank || !questions || !papers || !accounts || !library || !ready) {
     body = (
       <View style={styles.page}>
         <Text style={styles.title}>小初高题库</Text>
@@ -106,6 +109,7 @@ export default function App() {
       <QuestionBankScreen
         bank={bank}
         questions={questions}
+        papers={papers}
         library={library}
         account={session}
         onBindPhone={async (phone) => {
