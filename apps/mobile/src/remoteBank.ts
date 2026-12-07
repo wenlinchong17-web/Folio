@@ -5,6 +5,7 @@
  * 浏览器里以前存过的题目，第一次打开时并进这个文件。
  */
 import { Platform } from "react-native"
+import type { PaperDraft, PaperUseCases } from "@xiaochugao/application/papers"
 import { createQuestionUseCases, type QuestionDetail, type QuestionUseCases } from "@xiaochugao/application/questions"
 import type { AccountUseCases, StoredAccount } from "@xiaochugao/application/accounts"
 import type { SqliteQuestionBank } from "@xiaochugao/application/sqlite"
@@ -38,6 +39,7 @@ export interface BankFiles {
 export interface SharedLibrary {
   library: LibraryPlace
   questions: QuestionUseCases
+  papers: PaperUseCases
   accounts: AccountUseCases
   bank: BankFiles
 }
@@ -61,6 +63,7 @@ export async function openSharedBank(): Promise<SharedLibrary> {
   return {
     library,
     questions: remoteQuestions(),
+    papers: remotePapers(),
     accounts: remoteAccounts(),
     bank: {
       readImage: (id) => call<string | null>("images.read", id),
@@ -82,6 +85,17 @@ function remoteQuestions(): QuestionUseCases {
     update: (id, draft, basedOnUpdatedAt) => call("questions.update", id, draft, basedOnUpdatedAt),
     copy: (id) => call("questions.copy", id),
     remove: (id) => call("questions.remove", id),
+  }
+}
+
+function remotePapers(): PaperUseCases {
+  return {
+    list: () => call("papers.list"),
+    get: (id) => call("papers.get", id),
+    save: (draft: PaperDraft) => call("papers.save", draft),
+    remove: async (id) => {
+      await call("papers.remove", id)
+    },
   }
 }
 

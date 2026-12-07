@@ -9,7 +9,8 @@
     "./accounts": "./src/accountUseCases.ts",
     "./passwords": "./src/passwordHash.ts",
     "./memory": "./src/memoryQuestionBank.ts",
-    "./sqlite": "./src/sqliteQuestionBank.ts"
+    "./sqlite": "./src/sqliteQuestionBank.ts",
+    "./papers": "./src/paperUseCases.ts"
   },
   "scripts": {
     "test": "vitest run",
