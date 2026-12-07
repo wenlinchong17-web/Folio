@@ -255,6 +255,17 @@ function exercise(title: string, open: (now: () => string) => Bank | Promise<Ban
       expect(loaded.ok).toBe(false)
     })
 
+    it("题型、年级和章节可以按关键词一起筛选", async () => {
+      const { questions } = await bankAt([NOW])
+      await questions.create({ ...choice("初中", "数学"), grade: "八年级", chapter: "一次函数", type: "单选", stem: "甲" })
+      await questions.create({ ...choice("初中", "数学"), grade: "九年级", chapter: "一次函数", type: "单选", stem: "乙" })
+      await questions.create({ ...choice("初中", "数学"), grade: "八年级", chapter: "二次函数", type: "填空", stem: "丙" })
+
+      const page = await questions.list({ typeKeyword: "单", gradeKeyword: "八年", chapterKeyword: "一次" })
+      expect(page.total).toBe(1)
+      expect(page.items[0]?.stemPreview).toBe("甲")
+    })
+
     it("按学段筛选，并用不区分大小写的英文搜索选项", async () => {
       const { questions } = await bankAt([NOW])
       await questions.create(choice("初中", "数学"))

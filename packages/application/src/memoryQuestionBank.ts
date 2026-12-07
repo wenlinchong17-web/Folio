@@ -198,10 +198,19 @@ function matches(question: StoredQuestion, query: QuestionQuery): boolean {
   if (query.type !== undefined && question.type !== query.type) return false
   if (query.difficulty !== undefined && question.difficulty !== query.difficulty) return false
   if (query.chapter !== undefined && question.chapter !== query.chapter) return false
+  if (!includesKeyword(question.type, query.typeKeyword)) return false
+  if (!includesKeyword(question.grade ?? "", query.gradeKeyword)) return false
+  if (!includesKeyword(question.chapter ?? "", query.chapterKeyword)) return false
   if (!containsAll(question.knowledgePoints, query.knowledge)) return false
   if (!containsAll(question.tags, query.tag)) return false
   if (!matchesText(question, query.q)) return false
   return true
+}
+
+/** 关键词为空时不限制。比较前把英文换成小写。 */
+function includesKeyword(value: string, keyword: string | undefined): boolean {
+  if (keyword === undefined || keyword === "") return true
+  return value.toLowerCase().includes(keyword.toLowerCase())
 }
 
 /** 题目上的知识点或标签必须包含查询里的每一个词。空数组和没传一样。 */

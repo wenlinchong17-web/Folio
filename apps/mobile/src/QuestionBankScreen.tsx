@@ -20,6 +20,7 @@ import type {
 import { STAGES, answerText, type QuestionDraft } from "@xiaochugao/domain"
 import { FullQuestion, QuestionContent } from "./QuestionBody.js"
 import { NaturalImage } from "./PictureField.js"
+import { QuestionFilters, type QuestionKeywords } from "./QuestionFilters.js"
 import { PaperComposeScreen } from "./PaperComposeScreen.js"
 import { QuestionForm } from "./QuestionForm.js"
 import { ScanImportScreen } from "./ScanImportScreen.js"
@@ -50,8 +51,7 @@ export function QuestionBankScreen(props: {
   const [items, setItems] = useState<QuestionSummary[]>([])
   const [total, setTotal] = useState(0)
   const [stage, setStage] = useState<string | undefined>(undefined)
-  const [query, setQuery] = useState("")
-  const [submittedQuery, setSubmittedQuery] = useState("")
+  const [keywords, setKeywords] = useState<QuestionKeywords>({ typeKeyword: "", gradeKeyword: "", chapterKeyword: "", q: "" })
   const [pane, setPane] = useState<Pane>({ kind: "empty" })
   const [failure, setFailure] = useState<QuestionFailure | null>(null)
   const [saving, setSaving] = useState(false)
@@ -65,10 +65,18 @@ export function QuestionBankScreen(props: {
   const [binding, setBinding] = useState(false)
 
   const load = useCallback(async (offset: number, replace: boolean) => {
-    const page = await questions.list({ stage, q: submittedQuery, offset, limit: PAGE_SIZE })
+    const page = await questions.list({
+      stage,
+      typeKeyword: keywords.typeKeyword,
+      gradeKeyword: keywords.gradeKeyword,
+      chapterKeyword: keywords.chapterKeyword,
+      q: keywords.q,
+      offset,
+      limit: PAGE_SIZE,
+    })
     setTotal(page.total)
     setItems((current) => replace ? page.items : [...current, ...page.items])
-  }, [questions, stage, submittedQuery])
+  }, [questions, stage, keywords])
 
   useEffect(() => {
     void load(0, true).catch((error: unknown) => {
@@ -231,25 +239,17 @@ export function QuestionBankScreen(props: {
                 </Pressable>
               ))}
             </View>
-            <View style={styles.searchRow}>
-              <TextInput
-                style={styles.search}
-                value={query}
-                onChangeText={setQuery}
-                placeholder="搜索题干、章节、答案或解析"
-                placeholderTextColor={theme.muted}
-                onSubmitEditing={() => setSubmittedQuery(query.trim())}
-              />
-              <Pressable style={styles.secondary} onPress={() => setSubmittedQuery(query.trim())}>
-                <Text style={styles.secondaryText}>搜索</Text>
-              </Pressable>
-            </View>
+            <QuestionFilters onSearch={setKeywords} />
             {message ? <Text style={styles.message}>{message}</Text> : null}
             {items.length === 0 ? (
-              <View style={styles.emptyCard}>
-                <Text style={styles.emptyTitle}>还没有题目</Text>
-                <Text style={styles.empty}>可以手工录入，也可以上传题目图片和答案图片。</Text>
-              </View>
+              stage !== undefined || keywords.typeKeyword || keywords.gradeKeyword || keywords.chapterKeyword || keywords.q ? (
+                <Text style={styles.empty}>没有符合的题目。</Text>
+              ) : (
+                <View style={styles.emptyCard}>
+                  <Text style={styles.emptyTitle}>还没有题目</Text>
+                  <Text style={styles.empty}>可以手工录入，也可以上传题目图片和答案图片。</Text>
+                </View>
+              )
             ) : null}
             <FlatList
               data={items}
