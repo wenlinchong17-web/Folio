@@ -62,6 +62,12 @@ export interface QuestionListRequest {
   type?: string
   difficulty?: string
   chapter?: string
+  /** 题型里包含这段文字。 */
+  typeKeyword?: string
+  /** 年级里包含这段文字。 */
+  gradeKeyword?: string
+  /** 章节里包含这段文字。 */
+  chapterKeyword?: string
   /** 必须同时含有这些知识点。 */
   knowledge?: string[]
   /** 必须同时含有这些标签。 */
@@ -319,6 +325,9 @@ function toQuery(request: QuestionListRequest): QuestionQuery {
     type: blankToUndefined(request.type),
     difficulty: blankToUndefined(request.difficulty),
     chapter: blankToUndefined(request.chapter),
+    typeKeyword: blankToUndefined(request.typeKeyword),
+    gradeKeyword: blankToUndefined(request.gradeKeyword),
+    chapterKeyword: blankToUndefined(request.chapterKeyword),
     knowledge: cleanWords(request.knowledge),
     tag: cleanWords(request.tag),
     q: blankToUndefined(request.q),

@@ -68,6 +68,12 @@ export interface QuestionQuery {
   difficulty?: string
   /** 精确匹配章节原文。首尾空白由用例在更早的步骤去掉。 */
   chapter?: string
+  /** 题型关键词。包含这段文字即可，例如「单」能找到「单选」。英文不区分大小写。 */
+  typeKeyword?: string
+  /** 年级关键词。包含即可，例如「八年」能找到「八年级」。没填年级的题目不会被年级关键词选中。 */
+  gradeKeyword?: string
+  /** 章节关键词。包含即可，例如「函数」能找到「一次函数」。 */
+  chapterKeyword?: string
   /** 题目必须同时含有这里的每一个知识点。空数组与不传相同。 */
   knowledge?: string[]
   /** 题目必须同时含有这里的每一个标签。空数组与不传相同。 */

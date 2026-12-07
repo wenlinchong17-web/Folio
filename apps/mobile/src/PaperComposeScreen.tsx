@@ -10,6 +10,7 @@ import type { PaperSummary, PaperUseCases } from "@xiaochugao/application/papers
 import type { QuestionDetail, QuestionSummary, QuestionUseCases } from "@xiaochugao/application/questions"
 import type { BankFiles } from "./remoteBank.js"
 import { GROUPINGS, STAGES, isSamePaperScope, layoutPaper, plainStemPreview, type Grouping } from "@xiaochugao/domain"
+import { QuestionFilters, type QuestionKeywords } from "./QuestionFilters.js"
 import { downloadPdf, exportPaperPdf, paperFileName } from "./exportPaperPdf.js"
 import { FullQuestion } from "./QuestionBody.js"
 import { theme } from "./theme.js"
@@ -28,8 +29,7 @@ export function PaperComposeScreen(props: {
   const [items, setItems] = useState<QuestionSummary[]>([])
   const [total, setTotal] = useState(0)
   const [stage, setStage] = useState<string | undefined>(undefined)
-  const [query, setQuery] = useState("")
-  const [submittedQuery, setSubmittedQuery] = useState("")
+  const [keywords, setKeywords] = useState<QuestionKeywords>({ typeKeyword: "", gradeKeyword: "", chapterKeyword: "", q: "" })
   const [selected, setSelected] = useState<QuestionSummary[]>([])
   const [title, setTitle] = useState("试卷")
   const [grouping, setGrouping] = useState<Grouping>("按题型")
@@ -43,10 +43,18 @@ export function PaperComposeScreen(props: {
   const [confirmingId, setConfirmingId] = useState<string | null>(null)
 
   const load = useCallback(async (offset: number, replace: boolean) => {
-    const page = await props.questions.list({ stage, q: submittedQuery, offset, limit: PAGE_SIZE })
+    const page = await props.questions.list({
+      stage,
+      typeKeyword: keywords.typeKeyword,
+      gradeKeyword: keywords.gradeKeyword,
+      chapterKeyword: keywords.chapterKeyword,
+      q: keywords.q,
+      offset,
+      limit: PAGE_SIZE,
+    })
     setTotal(page.total)
     setItems((current) => replace ? page.items : [...current, ...page.items])
-  }, [props.questions, stage, submittedQuery])
+  }, [props.questions, stage, keywords])
 
   const refreshSaved = useCallback(async () => {
     setSaved(await props.papers.list())
@@ -292,20 +300,8 @@ export function PaperComposeScreen(props: {
                 </Pressable>
               ))}
             </View>
-            <View style={styles.searchRow}>
-              <TextInput
-                style={styles.search}
-                value={query}
-                onChangeText={setQuery}
-                placeholder="搜索题干、章节、答案或解析"
-                placeholderTextColor={theme.muted}
-                onSubmitEditing={() => setSubmittedQuery(query.trim())}
-              />
-              <Pressable style={styles.secondary} onPress={() => setSubmittedQuery(query.trim())}>
-                <Text style={styles.secondaryText}>搜索</Text>
-              </Pressable>
-            </View>
-            {items.length === 0 ? <Text style={styles.empty}>这一页没有题目。</Text> : null}
+            <QuestionFilters onSearch={setKeywords} />
+            {items.length === 0 ? <Text style={styles.empty}>{stage !== undefined || keywords.typeKeyword || keywords.gradeKeyword || keywords.chapterKeyword || keywords.q ? "没有符合的题目。" : "这一页没有题目。"}</Text> : null}
             <FlatList
               data={items}
               keyExtractor={(item) => item.id}

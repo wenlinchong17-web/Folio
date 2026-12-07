@@ -420,12 +420,20 @@ function filters(query: QuestionQuery): { sql: string; params: SqlValue[] } {
     clauses.push(`${column} = ?`)
     params.push(value)
   }
+  const like = (column: string, value: string | undefined) => {
+    if (value === undefined || value === "") return
+    clauses.push(`lower(ifnull(${column}, '')) LIKE ? ESCAPE '\\'`)
+    params.push(`%${escapeLike(value.toLowerCase())}%`)
+  }
   exact("stage", query.stage)
   exact("subject", query.subject)
   exact("grade", query.grade)
   exact("type", query.type)
   exact("difficulty", query.difficulty)
   exact("chapter", query.chapter)
+  like("type", query.typeKeyword)
+  like("grade", query.gradeKeyword)
+  like("chapter", query.chapterKeyword)
   for (const point of query.knowledge ?? []) {
     clauses.push("EXISTS (SELECT 1 FROM question_knowledge WHERE question_id = questions.id AND point = ?)")
     params.push(point)
