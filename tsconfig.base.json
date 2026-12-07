@@ -1,0 +1,25 @@
+{
+  // 整个仓库共用的 TypeScript 规则。各个包用 extends 继承这里，避免每边各写一套。
+  "compilerOptions": {
+    // 编译到较新的 JavaScript，电脑和以后的移动端打包器都能处理。
+    "target": "ES2022",
+    // 使用标准的 import/export，不编译成旧式 require。
+    "module": "ESNext",
+    // 按打包器的方式解析路径。领域包会被 Vite 或以后的移动端打包器吃进去。
+    "moduleResolution": "Bundler",
+    // 打开全部严格检查，少让空值和写错的类型漏过去。
+    "strict": true,
+    // 用下标取数组元素时，结果可能是 undefined，必须先判断。
+    "noUncheckedIndexedAccess": true,
+    // 每个文件单独编译。这是打包器的要求。
+    "isolatedModules": true,
+    // 只做类型用的导入必须写成 import type，避免运行时留下无用代码。
+    "verbatimModuleSyntax": true,
+    // 依赖库自带的类型定义不再重复检查，加快类型检查。
+    "skipLibCheck": true,
+    // 文件名大小写必须一致，避免 macOS 上能通过、别的系统上失败。
+    "forceConsistentCasingInFileNames": true,
+    // 领域包目前只做检查，不在这里产出编译后的 js。测试直接运行 TypeScript 源文件。
+    "noEmit": true
+  }
+}

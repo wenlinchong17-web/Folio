@@ -1,0 +1,27 @@
+{
+  "expo": {
+    "name": "小初高题库",
+    "slug": "xiaochugao-bank",
+    "version": "1.0.0",
+    "orientation": "default",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "bundleIdentifier": "com.xiaochugao.bank",
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSAppTransportSecurity": {
+          "NSAllowsArbitraryLoads": true
+        },
+        "NSPhotoLibraryUsageDescription": "用来选择题目和答案图片"
+      }
+    },
+    "plugins": [
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "用来选择题目和答案图片"
+        }
+      ]
+    ]
+  }
+}

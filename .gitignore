@@ -1,0 +1,17 @@
+# 安装依赖后出现的目录，不提交。
+node_modules/
+# 以后如果产出编译结果，放在这里，不提交。
+dist/
+# 开发时的题库数据目录。老师的题目不能进版本库。
+data/
+# 运行日志。
+*.log
+# macOS 文件夹元数据。
+.DS_Store
+# Expo 本地缓存。
+.expo/
+# 本机生成的手机工程和安装包。
+apps/mobile/android/
+apps/mobile/ios/
+*.apk
+*.keystore

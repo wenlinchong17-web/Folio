@@ -1,0 +1,13 @@
+{
+  "name": "xiaochugao-bank",
+  "private": true,
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "start": "node scripts/start.mjs",
+    "test": "npm run test -w @xiaochugao/domain && npm run test -w @xiaochugao/application",
+    "typecheck": "npm run typecheck -w @xiaochugao/domain && npm run typecheck -w @xiaochugao/application && npm run typecheck -w @xiaochugao/mobile"
+  }
+}

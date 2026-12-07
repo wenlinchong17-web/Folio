@@ -1,0 +1,25 @@
+{
+  "name": "@xiaochugao/application",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./store": "./src/questionStore.ts",
+    "./questions": "./src/questionUseCases.ts",
+    "./accounts": "./src/accountUseCases.ts",
+    "./passwords": "./src/passwordHash.ts",
+    "./memory": "./src/memoryQuestionBank.ts",
+    "./sqlite": "./src/sqliteQuestionBank.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@xiaochugao/domain": "0.0.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.4"
+  }
+}
